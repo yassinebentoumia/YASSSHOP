@@ -79,7 +79,7 @@ export default function Auth() {
     setCountdown(60); // 60 seconds before can resend
   };
 
-  const verifyCode = async () => {
+  const verifyCode = () => {
     if (verificationCode.length !== 6) return toast.error('Enter 6-digit code');
     
     const verifications = getVerifications();
@@ -94,7 +94,7 @@ export default function Auth() {
     if (pending.code !== verificationCode) return toast.error('Invalid code. Please try again.');
     
     // Code is valid - complete registration
-    const r = await register(pending.userData);
+    const r = register(pending.userData);
     if (r.ok) {
       // Clear verification
       delete verifications[pendingEmail.toLowerCase()];
@@ -124,10 +124,10 @@ export default function Auth() {
     setCountdown(60);
   };
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (mode === 'login') {
-      const r = await login(form.email, form.password);
+      const r = login(form.email, form.password);
       if (r.ok) {
         toast.success('Welcome back!');
         navigate('/');
@@ -178,9 +178,10 @@ export default function Auth() {
                 <input
                   value={verificationCode}
                   onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="input pl-11 text-center tracking-[0.5em] font-bold text-lg"
-                  placeholder="Enter 6-digit code"
+                  className="input pl-11 text-center tracking-[0.5em] font-bold text-lg placeholder:text-white/70"
+                  placeholder="CODE"
                   maxLength={6}
+                  style={{ color: '#ffffff' }}
                 />
               </div>
               <p className="text-xs text-white/40 mt-2">
@@ -228,7 +229,7 @@ export default function Auth() {
                 <label className="label">Full Name</label>
                 <div className="relative">
                   <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-                  <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input pl-11" placeholder="Enter your full name" />
+                  <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input pl-11 placeholder:text-white/70" placeholder="Full name" style={{ color: '#ffffff' }} />
                 </div>
               </div>
             )}
@@ -241,8 +242,9 @@ export default function Auth() {
                   type="email" 
                   value={form.email} 
                   onChange={(e) => setForm({ ...form, email: e.target.value })} 
-                  className="input pl-11" 
-                  placeholder={mode === 'login' ? 'Enter your email address' : 'Use a real email address'} 
+                  className="input pl-11 placeholder:text-white/70" 
+                  placeholder="Email address" 
+                  style={{ color: '#ffffff' }}
                 />
               </div>
             </div>
@@ -251,7 +253,7 @@ export default function Auth() {
                 <label className="label">Phone (optional)</label>
                 <div className="relative">
                   <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-                  <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="input pl-11" placeholder="Optional phone number" />
+                  <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="input pl-11 placeholder:text-white/70" placeholder="Phone number" style={{ color: '#ffffff' }} />
                 </div>
               </div>
             )}
@@ -264,9 +266,10 @@ export default function Auth() {
                   type={showPw ? 'text' : 'password'} 
                   value={form.password} 
                   onChange={(e) => setForm({ ...form, password: e.target.value })} 
-                  className="input pl-11 pr-11" 
-                  placeholder={mode === 'login' ? 'Enter your password' : 'Create a strong password'} 
+                  className="input pl-11 pr-11 placeholder:text-white/70" 
+                  placeholder="Password" 
                   minLength={6}
+                  style={{ color: '#ffffff' }}
                 />
                 <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 hover:text-white">
                   {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

@@ -16,10 +16,12 @@ import StaffPanel from './pages/StaffPanel';
 import AdminPanel from './pages/AdminPanel';
 import About from './pages/About';
 import Contact from './pages/Contact';
+import ErrorBoundary from './components/ErrorBoundary';
 
 export default function App() {
   return (
-    <AppProvider>
+    <ErrorBoundary>
+      <AppProvider>
       <BrowserRouter>
         <div className="min-h-screen flex flex-col">
           <Navbar />
@@ -57,6 +59,7 @@ export default function App() {
           }}
         />
       </BrowserRouter>
-    </AppProvider>
+      </AppProvider>
+    </ErrorBoundary>
   );
 }

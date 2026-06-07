@@ -1,68 +1,47 @@
 # 🛍️ YASS-SHOP — Premium Digital Marketplace
 
-A modern, premium digital products marketplace built with React, TypeScript, Tailwind CSS, Framer Motion, and Express.js backend.
-
 **Owner:** Yassine Bentoumia
-
-## 🚀 Production Deployment (Render)
-
-1. Push to GitHub
-2. Create Render account → New Web Service
-3. Connect repo → Build command: `npm install && npm run build` → Start command: `npm start`
-4. Done! Your site is live at `your-app.onrender.com`
-
-All data is shared across all devices via JSON files in `/server/data/`.
 
 ## ✨ Features
 
-### 🎨 Premium Design
-- Dark theme with premium red/black/gray palette
-- Glassmorphism, neon effects, animated backgrounds
-- Fully responsive (mobile-first)
-- Smooth Framer Motion animations
+- 🎨 Premium dark theme (black/red/gray with glassmorphism & neon)
+- 🛒 Full shopping flow: browse → cart → checkout
+- 💬 **Real staff payment rooms** (not AI!) with 20-min countdown
+- 💰 Wallet balance system (top-up & pay with balance)
+- 📧 Email verification on registration
+- 🔔 Push notifications for all events
+- 🛡️ Staff panel & Admin panel
+- 📸 Product photos (generated SVG cards)
+- 🔄 **Real-time sync across all devices** via API backend
+- 📱 Fully responsive mobile-first design
 
-### 🛒 Shopping Experience
-- Product catalog with categories & filters
-- Product detail pages with ratings & reviews
-- Shopping cart
-- Multi-method checkout (D17, Flouci, Ooredoo, Bank, BTC, ETH, USDT, **Wallet Balance**)
+## 🚀 Deployment on Render
 
-### 💬 Real Staff Payment Room (Not AI!)
-- **20-minute countdown** private chat room
-- **Real staff members** (not bots) respond to clients
-- Customers upload payment screenshots
-- Staff workflow: **Verify → Send Code via Email → Close Room**
-- **Only staff can close** the room
-- Real-time messaging with auto-refresh
+### Step 1: Push to GitHub
+```
+git init
+git add .
+git commit -m "YASS-SHOP v1"
+git remote add origin https://github.com/your-username/yass-shop.git
+git push -u origin main
+```
 
-### 💰 Wallet & Balance System
-- Top-up balance via any payment method
-- Pay instantly using wallet balance (no staff room needed)
-- Full transaction history
+### Step 2: Create Render Web Service
+1. Go to [render.com](https://render.com) → **New Web Service**
+2. Connect your GitHub repo
+3. Configure:
+   - **Name:** `yass-shop`
+   - **Runtime:** Node
+   - **Build Command:** `npm install && npm run build`
+   - **Start Command:** `node server.cjs`
+4. Click **Create Web Service**
 
-### 👤 User Dashboard
-- Orders list with status
-- Active payment rooms
-- Wallet balance & transactions
-- Profile info
+### Step 3: Done!
+Your shop is live at `https://yass-shop.onrender.com`
 
-### 🛡️ Staff Panel
-- View all active rooms with unread indicators
-- Chat with customers in real-time
-- Verify payments, deliver codes, credit balance
-- Close/cancel transactions
-- Performance metrics
+> **Note:** Render free tier has a 50-second cold start. The server uses JSON file storage — data persists on paid plans.
 
-### 🔐 Admin Panel
-- Overview with revenue & order stats
-- **Add new products** with custom photos, prices, categories
-- Edit & delete products
-- Manage users, orders, staff
-
-### ⚡ Fast Delivery (not instant)
-Every order is manually verified by staff for security.
-
-## 🚀 Demo Credentials
+## 🧪 Demo Credentials
 
 | Role  | Email                    | Password  |
 |-------|--------------------------|-----------|
@@ -70,57 +49,66 @@ Every order is manually verified by staff for security.
 | Staff | staff@yass-shop.com      | staff123  |
 | User  | demo@yass-shop.com       | demo123   |
 
-## 🛠️ Tech Stack
-
-- **React 19** + **TypeScript**
-- **Tailwind CSS v4**
-- **Framer Motion** (animations)
-- **React Router v7** (routing)
-- **Lucide React** (icons)
-- **React Hot Toast** (notifications)
-- **LocalStorage** (file-like JSON storage)
-- **Vite** + `vite-plugin-singlefile` (single HTML output)
-
-## 📦 Installation
+## 💻 Local Development
 
 ```bash
-npm install
-npm run dev       # development
-npm run build     # production build → dist/index.html
+npm install        # install dependencies
+npm run dev        # start Vite dev server (frontend only)
+npm run build      # build frontend to dist/
+node server.cjs     # start backend server on port 3000
 ```
 
-## 💾 Data Storage
+For full-stack dev, run both `npm run dev` and `node server.cjs` in separate terminals.
 
-All data is persisted in `localStorage` as JSON (users, products, orders, rooms, messages, transactions, notifications, sessions). Clear browser storage to reset.
+## 🔄 How Cross-Device Sync Works
 
-## 🔄 Payment Room Flow
+1. **Server** (`server.js`): Node.js HTTP server with JSON file storage
+2. **Client** (`AppContext`): Polls server every 2 seconds
+3. **On mutation**: Data saved to localStorage + pushed to server
+4. **On poll**: Server data pulled and merged into localStorage
+5. **Result**: Phone → Server ← PC (real-time sync)
+
+## 📁 Project Structure
 
 ```
-Customer chooses payment method
-         ↓
-20-min private room opens
-         ↓
-Customer sends payment screenshot
-         ↓
-Staff verifies payment
-         ↓
-Staff sends code via email (or credits balance)
-         ↓
-Staff closes room ← ONLY STAFF CAN CLOSE
+/
+├── server.cjs          # Node.js backend (API + static files)
+├── data/               # JSON file storage (auto-created)
+├── src/
+│   ├── components/     # Reusable UI components
+│   ├── context/        # React state management
+│   ├── data/           # Seed data
+│   ├── pages/          # Page components
+│   └── utils/          # API client, currency, storage
+├── dist/               # Built frontend (generated)
+├── package.json
+└── README.md
 ```
 
 ## 📱 Pages
 
-- `/` — Home (hero, features, trending, FAQ)
-- `/products` — Catalog with filters
-- `/products/:id` — Product detail
-- `/cart` — Shopping cart
-- `/checkout` — Payment method selection
-- `/auth` — Sign in / Sign up
-- `/dashboard` — User dashboard
-- `/wallet` — Balance & transactions
-- `/room/:id` — Live payment room
-- `/staff` — Staff dashboard
-- `/admin` — Admin panel
-- `/about` — About YASS-SHOP
-- `/contact` — Contact form
+| Route | Page | Access |
+|-------|------|--------|
+| `/` | Home (hero, products, FAQ) | Public |
+| `/products` | Product catalog | Public |
+| `/products/:id` | Product detail | Public |
+| `/cart` | Shopping cart | User |
+| `/checkout` | Payment method selection | User |
+| `/auth` | Sign in / Sign up / Verify email | Public |
+| `/dashboard` | User dashboard | User |
+| `/wallet` | Balance & transactions | User |
+| `/room/:id` | Live payment room chat | User + Staff |
+| `/staff` | Staff panel | Staff |
+| `/admin` | Admin panel | Admin |
+| `/about` | About page | Public |
+| `/contact` | Contact form | Public |
+
+## 🔐 Payment Room Flow
+
+```
+Customer picks payment method → 20-min room opens with staff
+    → Customer sends payment screenshot (or balance auto-deducted)
+    → Staff verifies payment
+    → Staff sends code via email
+    → Staff closes room (only staff can close)
+```

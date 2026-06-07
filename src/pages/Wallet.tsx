@@ -25,12 +25,11 @@ export default function WalletPage() {
 
   const myTxs = transactions.filter((t) => t.userId === user.id);
 
-  const startTopup = async () => {
+  const startTopup = () => {
     if (!method) return toast.error('Select a method');
     if (amount < 1) return toast.error('Min top-up is 1 DT');
 
-    try {
-      const room = await openRoom({
+    const room = openRoom({
       userId: user.id,
       userName: user.name,
       userEmail: user.email,
@@ -43,7 +42,7 @@ export default function WalletPage() {
       type: 'topup',
     });
 
-    await sendMessage({
+    sendMessage({
       roomId: room.id,
       senderId: user.id,
       senderName: user.name,
@@ -55,9 +54,6 @@ export default function WalletPage() {
 
     toast.success('Top-up room opened');
     navigate(`/room/${room.id}`);
-    } catch (err) {
-      toast.error('Network error. Please try again.');
-    }
   };
 
   return (

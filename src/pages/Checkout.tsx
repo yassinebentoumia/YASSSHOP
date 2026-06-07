@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CreditCard, Bitcoin, Wallet, ArrowLeft, ShieldCheck } from 'lucide-react';
+import { CreditCard, Bitcoin, Wallet, ArrowLeft, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import toast from 'react-hot-toast';
 import { fmt } from '../utils/currency';
@@ -44,7 +44,7 @@ export default function Checkout() {
     );
   }
 
-  const proceed = async () => {
+  const proceed = () => {
     if (!method) return toast.error('Please select a payment method');
 
     // Wallet balance payment - also goes through staff verification room
@@ -55,12 +55,12 @@ export default function Checkout() {
       
       // Deduct balance immediately
       const newBalance = user.balance - total;
-      await updateUser({ ...user, balance: newBalance });
-      await addTransaction({ userId: user.id, type: 'purchase', amount: -total, description: `Purchase via balance: ${items.length} item(s)` });
+      updateUser({ ...user, balance: newBalance });
+      addTransaction({ userId: user.id, type: 'purchase', amount: -total, description: `Purchase via balance: ${items.length} item(s)` });
 
       // Open payment room for staff to verify and send code
       const productTitles = items.map((p) => p?.title).join(', ');
-      const orderId = await addOrder({
+      const orderId = addOrder({
         userId: user.id,
         productId: items[0]!.id,
         productTitle: productTitles,
@@ -70,7 +70,7 @@ export default function Checkout() {
         status: 'pending',
       });
 
-      const room = await openRoom({
+      const room = openRoom({
         userId: user.id,
         userName: user.name,
         userEmail: user.email,
@@ -83,7 +83,7 @@ export default function Checkout() {
         type: 'purchase',
       });
 
-      await sendMessage({
+      sendMessage({
         roomId: room.id,
         senderId: user.id,
         senderName: user.name,
@@ -106,7 +106,7 @@ export default function Checkout() {
 
     // Staff-verified payment - open a payment room
     const productTitles = items.map((p) => p?.title).join(', ');
-    const orderId = await addOrder({
+    const orderId = addOrder({
       userId: user.id,
       productId: items[0]!.id,
       productTitle: productTitles,
@@ -116,7 +116,7 @@ export default function Checkout() {
       status: 'pending',
     });
 
-    const room = await openRoom({
+    const room = openRoom({
       userId: user.id,
       userName: user.name,
       userEmail: user.email,
@@ -129,7 +129,7 @@ export default function Checkout() {
       type: 'purchase',
     });
 
-    await sendMessage({
+    sendMessage({
       roomId: room.id,
       senderId: user.id,
       senderName: user.name,
@@ -149,6 +149,7 @@ export default function Checkout() {
       <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-white/60 hover:text-white mb-6">
         <ArrowLeft className="w-4 h-4" /> Back
       </button>
+
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
         <h1 className="text-4xl font-black mb-2">Checkout</h1>
         <p className="text-white/60 mb-8">Choose your payment method. Our staff will verify and deliver.</p>
@@ -164,10 +165,13 @@ export default function Checkout() {
                 disabled={m.id === 'balance' && user.balance < total}
                 className={`card p-5 text-left transition ${method === m.id ? 'border-red-500/50 neon-soft' : ''} ${m.id === 'balance' && user.balance < total ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
-                <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${m.color} flex items-center justify-center`}>
-                  <m.icon className="w-5 h-5 text-white" />
+                <div className="flex items-start justify-between mb-3">
+                  <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${m.color} flex items-center justify-center`}>
+                    <m.icon className="w-5 h-5 text-white" />
+                  </div>
+                  {method === m.id && <CheckCircle2 className="w-5 h-5 text-red-400" />}
                 </div>
-                <div className="font-bold mt-2">{m.name}</div>
+                <div className="font-bold">{m.name}</div>
                 <div className="text-xs text-white/50">{m.desc}</div>
                 {m.id === 'balance' && (
                   <div className="mt-2 text-xs text-green-400 font-semibold">Available: {fmt(user.balance)}</div>
@@ -215,11 +219,6 @@ export default function Checkout() {
           <button onClick={proceed} disabled={!method} className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed">
             {method === 'balance' ? 'Pay with Balance' : 'Open Payment Room'}
           </button>
-          {user && (
-            <div className="mt-4 text-xs text-center text-white/50">
-              Your balance: <span className="text-green-400 font-semibold">{fmt(user.balance)}</span>
-            </div>
-          )}
         </aside>
       </div>
     </div>

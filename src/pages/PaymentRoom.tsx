@@ -6,46 +6,44 @@ import { useApp } from '../context/AppContext';
 import toast from 'react-hot-toast';
 import { fmt } from '../utils/currency';
 import ProductPhoto from '../components/ProductPhoto';
-import { api } from '../utils/api';
-import type { ChatMessage } from '../types';
 
 const ROOM_DURATION = 20 * 60 * 1000; // 20 min
 
 export default function PaymentRoom() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { rooms, user, users, sendMessage, updateRoom, updateOrder, updateUser, orders, addTransaction, notify } = useApp();
+  const { rooms, messages, user, users, sendMessage, updateRoom, updateOrder, updateUser, orders, addTransaction, notify } = useApp();
   const room = rooms.find((r) => r.id === id);
   const [text, setText] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(Date.now());
 
-  // Timer for countdown
+  const roomMessages = messages.filter((m) => m.roomId === id).sort((a, b) => a.timestamp - b.timestamp);
+  const order = orders.find((o) => o.id === room?.orderId);
+
   useEffect(() => {
     const iv = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(iv);
   }, []);
 
-  // Fetch messages for this room directly from API
-  const [roomMessages, setRoomMessages] = useState<ChatMessage[]>([]);
-  
+  // Auto-scroll removed - user controls their own scroll position
+
+  // Mark messages as read when user views them
   useEffect(() => {
-    if (!id) return;
-    const iv = setInterval(() => {
-      api.getMessages(id).then(setRoomMessages);
-    }, 2000);
-    api.getMessages(id).then(setRoomMessages);
-    return () => clearInterval(iv);
-  }, [id]);
-
-  const order = orders.find((o) => o.id === room?.orderId);
-
-  // Access control
-  const isOwner = room?.userId === user?.id;
-  const isStaff = user?.role === 'staff' || user?.role === 'admin';
+    if (!room || !user) return;
+    const unread = messages.filter((m) => m.roomId === id && !m.read && m.senderId !== user.id);
+    if (unread.length > 0) {
+      const all = [...messages];
+      unread.forEach((u) => {
+        const idx = all.findIndex((x) => x.id === u.id);
+        if (idx >= 0) all[idx] = { ...all[idx], read: true };
+      });
+      localStorage.setItem('ys_messages', JSON.stringify(all));
+    }
+  }, [messages, id, room, user]);
 
   if (!user) {
-    return <div className="pt-32 text-center text-red-400">Please sign in</div>;
+    return <div className="pt-32 text-center"><p>Please sign in</p></div>;
   }
 
   if (!room) {
@@ -57,6 +55,9 @@ export default function PaymentRoom() {
     );
   }
 
+  // Access control
+  const isOwner = room.userId === user.id;
+  const isStaff = user.role === 'staff' || user.role === 'admin';
   if (!isOwner && !isStaff) {
     return <div className="pt-32 text-center text-red-400">Access denied</div>;
   }
@@ -69,9 +70,9 @@ export default function PaymentRoom() {
   const isClosed = room.status === 'closed';
   const timeUp = remaining === 0 && !isClosed;
 
-  const send = async () => {
+  const send = () => {
     if (!text.trim() || isClosed) return;
-    await sendMessage({
+    sendMessage({
       roomId: room.id,
       senderId: user.id,
       senderName: user.name,
@@ -99,11 +100,12 @@ export default function PaymentRoom() {
   };
 
   // Staff actions
-  const verifyPayment = async () => {
+  const verifyPayment = () => {
+    // For topup rooms, no order is needed
     if (room.type !== 'topup' && !order) return;
-    await updateRoom({ ...room, status: 'verified' });
-    if (order) await updateOrder({ ...order, status: 'processing' });
-    await sendMessage({
+    updateRoom({ ...room, status: 'verified' });
+    if (order) updateOrder({ ...order, status: 'processing' });
+    sendMessage({
       roomId: room.id,
       senderId: user.id,
       senderName: user.name,
@@ -121,12 +123,12 @@ export default function PaymentRoom() {
     toast.success('Payment verified');
   };
 
-  const deliverCode = async () => {
+  const deliverCode = () => {
     if (!order) return;
     const code = order.deliveredCode || ('CODE-' + Math.random().toString(36).slice(2, 10).toUpperCase());
-    await updateRoom({ ...room, status: 'delivered', deliveredCode: code });
-    await updateOrder({ ...order, status: 'completed', deliveredCode: code });
-    await sendMessage({
+    updateRoom({ ...room, status: 'delivered', deliveredCode: code });
+    updateOrder({ ...order, status: 'completed', deliveredCode: code });
+    sendMessage({
       roomId: room.id,
       senderId: user.id,
       senderName: user.name,
@@ -137,13 +139,13 @@ export default function PaymentRoom() {
     toast.success('Code delivered via email');
   };
 
-  const closeRoom = async () => {
+  const closeRoom = () => {
     if (!isStaff) {
       toast.error('Only staff can close this room');
       return;
     }
-    await updateRoom({ ...room, status: 'closed', closedAt: Date.now() });
-    await sendMessage({
+    updateRoom({ ...room, status: 'closed', closedAt: Date.now() });
+    sendMessage({
       roomId: room.id,
       senderId: user.id,
       senderName: user.name,
@@ -153,11 +155,11 @@ export default function PaymentRoom() {
     toast.success('Room closed');
   };
 
-  const cancelRoom = async () => {
+  const cancelRoom = () => {
     if (!isStaff) return toast.error('Only staff can cancel');
-    await updateRoom({ ...room, status: 'closed', closedAt: Date.now() });
-    if (order) await updateOrder({ ...order, status: 'closed' });
-    await sendMessage({
+    updateRoom({ ...room, status: 'closed', closedAt: Date.now() });
+    if (order) updateOrder({ ...order, status: 'closed' });
+    sendMessage({
       roomId: room.id,
       senderId: user.id,
       senderName: user.name,
@@ -167,22 +169,22 @@ export default function PaymentRoom() {
     toast.success('Room cancelled');
   };
 
-  const deliverTopup = async () => {
+  const deliverTopup = () => {
     if (room.type !== 'topup') return;
     const targetUser = users.find((u) => u.id === room.userId);
     if (!targetUser) return toast.error('Customer not found');
 
     const newBalance = targetUser.balance + room.amount;
-    await updateUser({ ...targetUser, balance: newBalance });
-    await addTransaction({
+    updateUser({ ...targetUser, balance: newBalance });
+    addTransaction({
       userId: room.userId,
       type: 'topup',
       amount: room.amount,
       description: `Balance top-up via ${room.paymentMethod.toUpperCase()}`,
       roomId: room.id,
     });
-    await updateRoom({ ...room, status: 'delivered' });
-    await sendMessage({
+    updateRoom({ ...room, status: 'delivered' });
+    sendMessage({
       roomId: room.id,
       senderId: user.id,
       senderName: user.name,
@@ -226,9 +228,11 @@ export default function PaymentRoom() {
           </div>
 
           {!isClosed && (
-            <div className={`px-4 py-2 rounded-xl ${remaining < 5 * 60000 ? 'bg-red-500/20 text-red-400' : 'bg-black/30'} border border-white/10 flex items-center gap-2`}>
-              <Clock className="w-4 h-4" />
-              <span className="font-mono font-bold">{mins.toString().padStart(2, '0')}:{secs.toString().padStart(2, '0')}</span>
+            <div className="flex items-center gap-3">
+              <div className={`px-4 py-2 rounded-xl ${remaining < 5 * 60000 ? 'bg-red-500/20 text-red-400' : 'bg-black/30'} border border-white/10 flex items-center gap-2`}>
+                <Clock className="w-4 h-4" />
+                <span className="font-mono font-bold">{mins.toString().padStart(2, '0')}:{secs.toString().padStart(2, '0')}</span>
+              </div>
             </div>
           )}
         </div>
@@ -390,11 +394,11 @@ export default function PaymentRoom() {
           {isOwner && !isStaff && (
             <div className="card p-5">
               <div className="text-xs font-bold uppercase tracking-wider text-white/60 mb-3">What to do</div>
-              <ol className="space-y-2 text-sm text-white/70">
+              <ol className="space-y-2 text-xs text-white/70">
                 <li className="flex gap-2"><span className="text-red-400 font-bold">1.</span> Send your payment screenshot using the 📎 button.</li>
                 <li className="flex gap-2"><span className="text-red-400 font-bold">2.</span> Wait for staff to verify your payment.</li>
-                <li className="flex gap-2"><span className="text-red-400 font-bold">3.</span> Staff sends your code via email.</li>
-                <li className="flex gap-2"><span className="text-red-400 font-bold">4.</span> Staff closes the room after delivery.</li>
+                <li className="flex gap-2"><span className="text-red-400 font-bold">3.</span> Code will be sent to <span className="text-red-400 font-semibold">{room.userEmail}</span>.</li>
+                <li className="flex gap-2"><span className="text-red-400 font-bold">4.</span> Staff will close the room after delivery.</li>
               </ol>
             </div>
           )}
